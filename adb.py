@@ -4,8 +4,11 @@ ADB_PATH = r"C:\Users\Y3J5bw\Desktop\scrcpy-win64-v5.0.1\adb.exe"
 DEBUG_PORT = 41881
 DEVICE = f"192.168.1.131:{DEBUG_PORT}"
 
-def run_adb(*arguments: str, timeout: float = 10.0) -> str:
-    command = [ADB_PATH, "-s", DEVICE, *arguments]
+def run_adb(*arguments: str, timeout: float = 10.0, serial: str | None = None) -> str:
+    target = DEVICE if serial is None else serial.strip()
+    if serial is not None and not target:
+        raise ValueError("ADB serial must not be blank")
+    command = [ADB_PATH, "-s", target, *arguments]
 
     try:
         result = subprocess.run(
