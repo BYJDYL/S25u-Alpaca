@@ -1,0 +1,3 @@
+-r requirements-replay.txt
+adbutils==2.12.0
+uiautomator2==3.7.1

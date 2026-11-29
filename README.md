@@ -11,3 +11,26 @@ In Advanced Sequencer, add **External Script** followed by a single **Take Expos
 ```
 
 Use one attempt and **Abort on Error**. One second is sufficient for the File Camera read. The phone's actual exposure time is in the original DNG. A claim in `staging` prevents a second publication of the same basename, even after the TIFF leaves the inbox. If a publish fails, inspect the claim, staged image and destination before rearming it.
+
+## Stock Pro Photo stills
+
+Install `requirements-capture.txt` in Python 3.12 and point `ADB_PATH` in `adb.py` at your Windows ADB executable. Connect the S25 over wireless ADB. On the phone, choose **Pro** photo mode, the 1× lens and RAW output. Set ISO, focus and shutter speed by hand.
+
+From the project directory containing `scripts`, run the supervised helper. The example uses a shutter time of one second.
+
+```powershell
+& .\scripts\run_pro_photo.ps1 -Python ".\.venv\Scripts\python.exe" -ExposureSeconds 1
+```
+
+The helper inspects the active Samsung controls and checks the phone's camera folder. Type `SHOOT` at its prompt to request one still. Pass `-InspectOnly` to do the inspection alone. An explicit `-Serial` selects an already attached ADB transport. Automatic selection requires exactly one connected wireless Galaxy S25 Ultra matching this rig.
+
+The equivalent Python entry points are:
+
+```text
+python -m scripts.pro_photo inspect --serial SERIAL
+python -m scripts.pro_photo capture --serial SERIAL --request-id indoor-001 --exposure-s 1
+```
+
+Each intentional shot has its own request ID. The default phone directory is `/sdcard/DCIM/Camera`, including its immediate `RAW` subdirectory. The original DNG, its derived `green.tif` and `receipt.json` are archived under `captures/pro-photo/<request-id>/`. The receipt records the expected exposure separately from actual exposure and ISO in the DNG. The command issues one tap. A missing, changing or ambiguous source ends the attempt.
+
+If a command loses contact after issuing the shutter, check the phone, request receipt and any partial transfer before clearing the pending shot. After accounting for it, run `python -m scripts.pro_photo reconcile --request-id EXACT_ID --confirm-accounted`. Reconciliation performs local bookkeeping. It preserves the original receipt and archive, and the used request ID stays reserved.
