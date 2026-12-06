@@ -56,3 +56,20 @@ class FocusController:
         except Exception:
             self.position = None
             raise
+
+def focus_slider_open(device) -> bool:
+        return bool(device(resourceId="com.sec.android.app.camera:id/focus_slider").exists)
+
+def open_focus_slider(device) -> None:
+    if focus_slider_open(device):
+        return
+
+    device(
+        resourceId="com.sec.android.app.camera:id/pro_collapsed_item",
+        description="FOCUS",
+        clickable=True,
+    ).click(timeout=5)
+
+    slider = device(resourceId="com.sec.android.app.camera:id/focus_slider")
+    if not slider.wait(timeout=5):
+        raise RuntimeError("The focus slider did not open")
