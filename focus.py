@@ -11,6 +11,31 @@ MAX_TAP_STEPS = 26 # 0.13 focus movement
 HOME_TAPS = 8
 TAP_DELAY_S = 0.4
 
+
+def focus_display(device) -> dict[str, int]:
+    native = device.adb_device
+    rotation = native.rotation()
+    width, height = native.window_size(landscape=rotation % 2 == 1)
+    return {
+        "displayRotation": rotation,
+        "displayWidth": width,
+        "displayHeight": height,
+    }
+
+def focus_point(x: int, display: dict[str, int]) -> tuple[int, int]:
+    rotation = display["displayRotation"]
+    width = display["displayWidth"]
+    height = display["displayHeight"]
+
+    if rotation == 1:
+        return FOCUS_Y, height - 1 -x
+    if rotation == 2:
+        return width - 1 - x, height - 1 - FOCUS_Y
+    if rotation == 3:
+        return width - 1 - FOCUS_Y, x
+    return x, FOCUS_Y
+
+
 class FocusController:
     def __init__(self) -> None:
         self.position: int | None = None
@@ -19,8 +44,10 @@ class FocusController:
         """Use 0.00 as the focus reference"""
         self.position = None
 
+        display = focus_display(adb.u2.connect(adb.DEVICE))
+
         for _ in range(HOME_TAPS):
-            adb.tap(LEFT_EDGE_X, FOCUS_Y)
+            adb.tap(*focus_point(LEFT_EDGE_X, display))
             time.sleep(TAP_DELAY_S)
 
         self.position = 0
@@ -37,6 +64,10 @@ class FocusController:
         if difference == 0:
             return
 
+        device = adb.u2.connect(adb.DEVICE)
+        open_focus_slider(device)
+        display = focus_display(device)
+
         direction = 1 if difference > 0 else - 1
         full, remainder = divmod(abs(difference), MAX_TAP_STEPS)
 
@@ -49,7 +80,7 @@ class FocusController:
                 x = CENTER_X + movement * PIXELS_PER_HALF_STEP + direction
                 x = max(LEFT_EDGE_X, min(RIGHT_EDGE_X, x))
 
-                adb.tap(x, FOCUS_Y)
+                adb.tap(*focus_point(x, display))
                 time.sleep(TAP_DELAY_S)
                 self.position += movement
 
@@ -73,3 +104,4 @@ def open_focus_slider(device) -> None:
     slider = device(resourceId="com.sec.android.app.camera:id/focus_slider")
     if not slider.wait(timeout=5):
         raise RuntimeError("The focus slider did not open")
+    time.sleep(TAP_DELAY_S)

@@ -111,3 +111,26 @@ def select_lens(lens: str = "5x") -> None:
     device(**button, clickable=True).click(timeout=5)
     if not selected.wait(timeout=5):
         raise RuntimeError(f"Camera did not select the {lens} lens")
+
+def pro_photo_shutter() -> u2.UiObject:
+    if not camera_in_foreground():
+        raise RuntimeError("Open Samsung Camera first")
+
+    device = u2.connect(DEVICE)
+    device.jsonrpc.setConfigurator({
+        "waitForIdleTimeout": 0,
+        "waitForSelectorTimeout": 0,
+    })
+
+    prefix = "com.sec.android.app.camera:id/"
+    pro_controls = device(resourceId=prefix + "shooting_mode_pro_main")
+    focus_slider = device(resourceId=prefix + "focus_slider")
+    if not (pro_controls.wait(timeout=1) or focus_slider.wait(timeout=1)):
+        raise RuntimeError("Select Pro Photo first")
+
+    return device(
+        resourceId=prefix + "center_button_container",
+        descriptionMatches=r"(?i)^take(?: a)? picture$",
+        enabled=True,
+        clickable=True,
+    )

@@ -4,6 +4,7 @@ from pathlib import Path
 import time
 
 def main() -> None:
+    subprocess.run([adb.ADB_PATH, "connect", adb.DEVICE], check=True)
     state = adb.run_adb("get-state")
 
     if state != "device":
